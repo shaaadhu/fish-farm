@@ -1179,28 +1179,7 @@ export default function App() {
               color: '#F3F4F6'
             }}
           >
-            {/* <div
-              className="flex items-center gap-3 pb-4 border-b"
-              style={{ borderColor: 'var(--border-color)' }}
-            >
-              <img
-                src="/logo.jpg"
-                alt="Midhula Farm Hut Logo"
-                className="w-10 h-10 rounded-full object-cover shadow-md border"
-                style={{ borderColor: 'var(--border-color)' }}
-              />
-              <div>
-                <span className="font-display text-base tracking-[0.18em] font-bold uppercase block leading-tight text-[#F3F4F6]">
-                  Midhula Farm Hut
-                </span>
-                <span
-                  className="text-[9px] tracking-wider uppercase font-medium"
-                  style={{ color: 'var(--accent-secondary)' }}
-                >
-                  Living Stream Retreat
-                </span>
-              </div>
-            </div> */}
+
 
             <a href="#story" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">About</a>
             <a href="#harvest" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">Guppy Varieties</a>
@@ -2020,117 +1999,117 @@ export default function App() {
                   className="w-full h-full object-cover scale-105"
                 />
               </div>
-              <div>
-                <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-[0.15em] uppercase leading-none text-[#F3F4F6]">
-                  Midhula Farm Hut
-                </h3>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-[15px] sm:text-2xl md:text-3xl font-bold tracking-[0.06em] sm:tracking-[0.15em] uppercase leading-none text-[#F3F4F6] whitespace-nowrap">
+                      Midhula Farm Hut
+                    </h3>
+                    <span
+                      className="text-[10px] uppercase tracking-[0.3em] block mt-1.5 font-medium"
+                      style={{ color: 'var(--accent-secondary)' }}
+                    >
+                      Living Stream & Ecological Sanctuary
+                    </span>
+                  </div>
+              </div>
+              <p className="text-sm font-light max-w-md opacity-70 leading-relaxed mb-6 text-[#9CA3AF]">
+                A serene ecological dwelling designed around living spring water and native flora.
+              </p>
+              <div
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  borderColor: 'var(--border-color)'
+                }}
+              >
                 <span
-                  className="text-[10px] uppercase tracking-[0.3em] block mt-1.5 font-medium"
-                  style={{ color: 'var(--accent-secondary)' }}
-                >
-                  Living Stream & Ecological Sanctuary
+                  className="w-2 h-2 rounded-full animate-pulse"
+                  style={{ backgroundColor: 'var(--accent-secondary)' }}
+                />
+                <span className="text-[#9CA3AF]">Eco Sanctuary active. Watch native guppy stream trails.</span>
+              </div>
+
+              <div className="flex items-start gap-2.5 text-xs text-[#9CA3AF] mt-5 max-w-md">
+                <MapPin className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-secondary)' }} />
+                <span className="leading-relaxed">
+                  Nooluvally, Mupliyam - Chembuchira Rd, Keralam 680312
                 </span>
               </div>
             </div>
-            <p className="text-sm font-light max-w-md opacity-70 leading-relaxed mb-6 text-[#9CA3AF]">
-              A serene ecological dwelling designed around living spring water and native flora.
-            </p>
-            <div
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs"
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                borderColor: 'var(--border-color)'
-              }}
-            >
-              <span
-                className="w-2 h-2 rounded-full animate-pulse"
-                style={{ backgroundColor: 'var(--accent-secondary)' }}
-              />
-              <span className="text-[#9CA3AF]">Eco Sanctuary active. Watch native guppy stream trails.</span>
+
+            <div className="md:col-span-3">
+              <h4
+                className="text-xs uppercase font-bold tracking-[0.25em] mb-4"
+                style={{ color: 'var(--accent-secondary)' }}
+              >
+                Navigation
+              </h4>
+              <ul className="space-y-3 text-xs uppercase tracking-widest text-[#9CA3AF]">
+                <li><a href="#story" className="hover:text-white transition-colors">About</a></li>
+                <li><a href="#harvest" className="hover:text-white transition-colors">Guppy Varieties</a></li>
+                <li><a href="#dispatches" className="hover:text-white transition-colors">Live Dispatches</a></li>
+                <li><a href="#location" className="hover:text-white transition-colors">Location</a></li>
+              </ul>
+
+              <div className="flex items-center gap-3 mt-6">
+                <a
+                  href={SOCIAL_LINKS.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full border flex items-center justify-center text-[#9CA3AF] hover:text-[#E1306C] hover:border-[#E1306C] transition-colors"
+                  style={{ borderColor: 'var(--border-color)' }}
+                  title="Follow on Instagram"
+                >
+                  <Instagram className="w-4 h-4" />
+                </a>
+                <a
+                  href={SOCIAL_LINKS.youtube}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full border flex items-center justify-center text-[#9CA3AF] hover:text-[#FF0000] hover:border-[#FF0000] transition-colors"
+                  style={{ borderColor: 'var(--border-color)' }}
+                  title="Subscribe on YouTube"
+                >
+                  <Youtube className="w-4 h-4" />
+                </a>
+                <a
+                  href={SOCIAL_LINKS.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full border flex items-center justify-center text-[#9CA3AF] hover:text-[#1877F2] hover:border-[#1877F2] transition-colors"
+                  style={{ borderColor: 'var(--border-color)' }}
+                  title="Connect on Facebook"
+                >
+                  <Facebook className="w-4 h-4" />
+                </a>
+              </div>
             </div>
 
-            <div className="flex items-start gap-2.5 text-xs text-[#9CA3AF] mt-5 max-w-md">
-              <MapPin className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-secondary)' }} />
-              <span className="leading-relaxed">
-                Nooluvally, Mupliyam - Chembuchira Rd, Keralam 680312
-              </span>
+            <div className="md:col-span-3">
+              <h4
+                className="text-xs uppercase font-bold tracking-[0.25em] mb-4"
+                style={{ color: 'var(--accent-secondary)' }}
+              >
+                Order Directly
+              </h4>
+              <p className="text-xs text-[#9CA3AF] mb-6">Reach our farm team directly on WhatsApp for live stock orders & safe nationwide shipping.</p>
+              <button
+                onClick={() => openWhatsApp("Hello Midhula Farm Hut, I would like to order live guppy varieties.")}
+                className="w-full py-3.5 rounded-full text-white font-bold text-xs uppercase tracking-[0.2em] transition-all hover:opacity-90 active:scale-95 shadow-lg cursor-pointer"
+                style={{ backgroundColor: 'var(--accent-primary)' }}
+              >
+                Order Live Guppies via WhatsApp
+              </button>
             </div>
+
           </div>
 
-          <div className="md:col-span-3">
-            <h4
-              className="text-xs uppercase font-bold tracking-[0.25em] mb-4"
-              style={{ color: 'var(--accent-secondary)' }}
-            >
-              Navigation
-            </h4>
-            <ul className="space-y-3 text-xs uppercase tracking-widest text-[#9CA3AF]">
-              <li><a href="#story" className="hover:text-white transition-colors">About</a></li>
-              <li><a href="#harvest" className="hover:text-white transition-colors">Guppy Varieties</a></li>
-              <li><a href="#dispatches" className="hover:text-white transition-colors">Live Dispatches</a></li>
-              <li><a href="#location" className="hover:text-white transition-colors">Location</a></li>
-            </ul>
-
-            <div className="flex items-center gap-3 mt-6">
-              <a
-                href={SOCIAL_LINKS.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full border flex items-center justify-center text-[#9CA3AF] hover:text-[#E1306C] hover:border-[#E1306C] transition-colors"
-                style={{ borderColor: 'var(--border-color)' }}
-                title="Follow on Instagram"
-              >
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a
-                href={SOCIAL_LINKS.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full border flex items-center justify-center text-[#9CA3AF] hover:text-[#FF0000] hover:border-[#FF0000] transition-colors"
-                style={{ borderColor: 'var(--border-color)' }}
-                title="Subscribe on YouTube"
-              >
-                <Youtube className="w-4 h-4" />
-              </a>
-              <a
-                href={SOCIAL_LINKS.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full border flex items-center justify-center text-[#9CA3AF] hover:text-[#1877F2] hover:border-[#1877F2] transition-colors"
-                style={{ borderColor: 'var(--border-color)' }}
-                title="Connect on Facebook"
-              >
-                <Facebook className="w-4 h-4" />
-              </a>
-            </div>
+          <div
+            className="max-w-7xl mx-auto pt-8 border-t flex flex-col sm:flex-row items-center justify-between text-[11px] uppercase tracking-widest text-[#9CA3AF]/60"
+            style={{ borderColor: 'var(--border-color)' }}
+          >
+            <p>© {new Date().getFullYear()} Midhula Farm Hut. All rights reserved.</p>
+            <p className="mt-2 sm:mt-0">Refactored with Brand Theme Variables</p>
           </div>
-
-          <div className="md:col-span-3">
-            <h4
-              className="text-xs uppercase font-bold tracking-[0.25em] mb-4"
-              style={{ color: 'var(--accent-secondary)' }}
-            >
-              Order Directly
-            </h4>
-            <p className="text-xs text-[#9CA3AF] mb-6">Reach our farm team directly on WhatsApp for live stock orders & safe nationwide shipping.</p>
-            <button
-              onClick={() => openWhatsApp("Hello Midhula Farm Hut, I would like to order live guppy varieties.")}
-              className="w-full py-3.5 rounded-full text-white font-bold text-xs uppercase tracking-[0.2em] transition-all hover:opacity-90 active:scale-95 shadow-lg cursor-pointer"
-              style={{ backgroundColor: 'var(--accent-primary)' }}
-            >
-              Order Live Guppies via WhatsApp
-            </button>
-          </div>
-
-        </div>
-
-        <div
-          className="max-w-7xl mx-auto pt-8 border-t flex flex-col sm:flex-row items-center justify-between text-[11px] uppercase tracking-widest text-[#9CA3AF]/60"
-          style={{ borderColor: 'var(--border-color)' }}
-        >
-          <p>© {new Date().getFullYear()} Midhula Farm Hut. All rights reserved.</p>
-          <p className="mt-2 sm:mt-0">Refactored with Brand Theme Variables</p>
-        </div>
       </footer>
 
       {/* FLOATING WHATSAPP BUTTON (BOTTOM-RIGHT) */}
