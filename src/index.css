@@ -12,11 +12,15 @@
   --bg-primary: #F9FAFB;
   --bg-surface: #FFFFFF;
   --bg-surface-hover: #F8FAFC;
-  --bg-surface-alt: #ECF5EF; /* Soft botanical farm-green tint matching --accent-primary (#15803D) */
-  --bg-nav: #18191B; /* Same as footer */
+  --bg-surface-alt: #ECF5EF;
+  /* Soft botanical farm-green tint matching --accent-primary (#15803D) */
+  --bg-nav: #18191B;
+  /* Same as footer */
   --border-nav: var(--border-color);
-  --bg-nav-footer: #18191B; /* Charcoal header & footer */
-  --border-color: #D5E8DC; /* Subtle organic green-toned border */
+  --bg-nav-footer: #3b3b3d;
+  /* Charcoal header & footer */
+  --border-color: #D5E8DC;
+  /* Subtle organic green-toned border */
   --text-primary: #111827;
   --text-secondary: #4B5563;
   --accent-primary: #15803D;
@@ -31,19 +35,22 @@
   --bg-surface: #1A1D23;
   --bg-surface-hover: #232730;
   --bg-surface-alt: #16191F;
-  --bg-nav: #1A1D23; /* Same as footer */
+  --bg-nav: #1A1D23;
+  /* Same as footer */
   --border-nav: var(--border-color);
-  --bg-nav-footer: #1A1D23; /* Charcoal header & footer */
+  --bg-nav-footer: #3b3b3d;
+  /* Charcoal header & footer */
   --border-color: #2E323B;
   --text-primary: #F3F4F6;
   --text-secondary: #9CA3AF;
-  --accent-primary: #D61F82;
-  --accent-primary-hover: #B8176E;
-  --accent-secondary: #22C55E;
+  --accent-primary: #15803D;
+  --accent-primary-hover: #166534;
+  --accent-secondary: #C81D77;
   --accent-micro: #2563EB;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   width: 100%;
@@ -68,6 +75,7 @@ html, body {
   width: 0px;
   height: 0px;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
