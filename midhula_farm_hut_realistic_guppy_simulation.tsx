@@ -1217,8 +1217,8 @@ export default function App() {
 
         {/* Large Editorial Title */}
         <h1
-          className="relative z-10 font-serif text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-normal tracking-tight uppercase leading-[0.92]"
-          style={{ color: 'var(--text-primary)' }}
+          className="relative z-10 text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-normal tracking-tight uppercase leading-[0.92]"
+          style={{ color: 'var(--text-primary)', fontFamily: "'Bladus', serif" }}
         >
           Midhula <br />
           <span

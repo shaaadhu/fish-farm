@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Bladus';
+  src: url('/fonts/BLADUS%20Trial.otf') format('opentype'),
+       url('/fonts/BLADUS%20Trial.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Bladus';
+  src: url('/fonts/BLADUS%20Slant%20Trial.otf') format('opentype'),
+       url('/fonts/BLADUS%20Slant%20Trial.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 /* ==========================================================================
    MIDHULA FARM HUT - THEME VARIABLES
    ========================================================================== */
