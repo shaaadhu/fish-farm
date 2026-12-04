@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Fish,
@@ -24,8 +25,67 @@ import {
   ShieldCheck,
   Feather,
   Sun,
-  Moon
+  Moon,
+  Play,
+  Star,
+  Mail
 } from 'lucide-react';
+
+// --- AUTO-LOAD GALLERY PHOTOS & VIDEOS FROM src/assets/gallery/ ---
+const GALLERY_MODULES = import.meta.glob(
+  './src/assets/gallery/*.{jpg,jpeg,png,webp,mp4,webm,JPG,JPEG,PNG,WEBP,MP4,WEBM}',
+  { eager: true, import: 'default' }
+) as Record<string, string>;
+
+type GalleryGridItem =
+  | { type: 'photo' | 'video'; src: string; caption: string }
+  | { type: 'review'; initials: string; name: string; city: string; quote: string };
+
+const formatGalleryCaption = (filePath: string): string => {
+  const fileName = filePath.split('/').pop() || '';
+  const baseName = fileName.replace(/\.[^.]+$/, '').replace(/^\d+[-_]?/, '');
+  return baseName
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+};
+
+const CUSTOMER_REVIEWS: Array<Extract<GalleryGridItem, { type: 'review' }>> = [
+  {
+    type: 'review',
+    initials: 'AN',
+    name: 'Arjun Nair',
+    city: 'Bengaluru, KA',
+    quote:
+      'Ordered two pairs of Scarlet Crimson Endlers to Bengaluru. Packing was spotless and every fish arrived active, vibrant, and settled into my planted tank within hours.'
+  },
+  {
+    type: 'review',
+    initials: 'PM',
+    name: 'Priya Menon',
+    city: 'Kochi, KL',
+    quote:
+      'Received my Sapphire Blue Moscow pair in insulated oxygen bags. Zero stress during transit, rich metallic coloration right out of the bag, and great pre-dispatch video updates.'
+  },
+  {
+    type: 'review',
+    initials: 'KS',
+    name: 'Karthik Subramanian',
+    city: 'Chennai, TN',
+    quote:
+      'Strong, healthy home-bred strains raised in clean spring water. My Emerald Top-Sword Wild guppies started feeding within an hour and are thriving in my outdoor tub.'
+  }
+];
+
+const GALLERY_MEDIA_ITEMS: Array<Extract<GalleryGridItem, { type: 'photo' | 'video' }>> = Object.entries(
+  GALLERY_MODULES
+)
+  .sort(([pathA], [pathB]) => pathA.localeCompare(pathB))
+  .map(([filePath, src]) => ({
+    type: /\.(mp4|webm)$/i.test(filePath) ? 'video' : 'photo',
+    src,
+    caption: formatGalleryCaption(filePath)
+  }));
 
 // --- SOCIAL CHANNEL CONFIGURATION ---
 const SOCIAL_LINKS = {
@@ -680,6 +740,31 @@ export default function App() {
     }
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeMedia, setActiveMedia] = useState<{ type: 'photo' | 'video'; src: string } | null>(null);
+  const [isGalleryHovered, setIsGalleryHovered] = useState(false);
+  const galleryScrollRef = useRef<HTMLDivElement>(null);
+
+  // Smooth horizontal auto-switch when gallery has > 4 media items
+  useEffect(() => {
+    if (GALLERY_MEDIA_ITEMS.length <= 4 || isGalleryHovered || activeMedia) return;
+    const el = galleryScrollRef.current;
+    if (!el) return;
+
+    const timer = window.setInterval(() => {
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 4) return;
+
+      const step = Math.max(el.clientWidth * 0.5, 260);
+      const nextLeft = el.scrollLeft + step;
+      if (el.scrollLeft >= maxScroll - 8) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollTo({ left: Math.min(nextLeft, maxScroll), behavior: 'smooth' });
+      }
+    }, 4500);
+
+    return () => window.clearInterval(timer);
+  }, [isGalleryHovered, activeMedia]);
   const mouseRef = useRef({ x: null, y: null, lastX: 0, lastY: 0, speed: 0 });
   const ripplesRef = useRef([]);
   const themeRef = useRef(theme);
@@ -697,82 +782,7 @@ export default function App() {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  const guppyScrollRef = useRef<HTMLDivElement>(null);
-
-  const scrollGuppies = (direction: 'left' | 'right') => {
-    if (guppyScrollRef.current) {
-      const scrollAmount = guppyScrollRef.current.clientWidth < 640 ? 260 : 540;
-      guppyScrollRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth'
-      });
-    }
-  };
-
-  // Enable mouse wheel horizontal scrolling & click-drag scrolling without scroller pipe
-  useEffect(() => {
-    const el = guppyScrollRef.current;
-    if (!el) return;
-
-    // Convert mouse wheel scroll to horizontal scroll
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY !== 0) {
-        const canScrollLeft = el.scrollLeft > 0 && e.deltaY < 0;
-        const canScrollRight = el.scrollLeft < el.scrollWidth - el.clientWidth - 2 && e.deltaY > 0;
-
-        if (canScrollLeft || canScrollRight) {
-          e.preventDefault();
-          el.scrollBy({
-            left: e.deltaY * 1.25,
-            behavior: 'auto'
-          });
-        }
-      }
-    };
-
-    // Drag-to-scroll support with mouse
-    let isDown = false;
-    let startX = 0;
-    let scrollStart = 0;
-
-    const onMouseDown = (e: MouseEvent) => {
-      // Don't drag if clicking buttons or links
-      if ((e.target as HTMLElement).closest('button, a')) return;
-      isDown = true;
-      startX = e.pageX - el.offsetLeft;
-      scrollStart = el.scrollLeft;
-      el.style.cursor = 'grabbing';
-      el.style.userSelect = 'none';
-    };
-
-    const onMouseUpOrLeave = () => {
-      isDown = false;
-      el.style.cursor = 'grab';
-      el.style.removeProperty('user-select');
-    };
-
-    const onMouseMove = (e: MouseEvent) => {
-      if (!isDown) return;
-      e.preventDefault();
-      const x = e.pageX - el.offsetLeft;
-      const walk = (x - startX) * 1.4;
-      el.scrollLeft = scrollStart - walk;
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    el.addEventListener('mousedown', onMouseDown);
-    el.addEventListener('mouseup', onMouseUpOrLeave);
-    el.addEventListener('mouseleave', onMouseUpOrLeave);
-    el.addEventListener('mousemove', onMouseMove);
-
-    return () => {
-      el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('mousedown', onMouseDown);
-      el.removeEventListener('mouseup', onMouseUpOrLeave);
-      el.removeEventListener('mouseleave', onMouseUpOrLeave);
-      el.removeEventListener('mousemove', onMouseMove);
-    };
-  }, []);
+  const [guppyCategory, setGuppyCategory] = useState<'ALL' | 'WILD ENDLERS' | 'SHOW GRADE'>('ALL');
 
   // Setup Murk Fluid Canvas Animation Loop with 7 Short-Tail Guppies (including Red & Black varieties)
   useEffect(() => {
@@ -1064,7 +1074,7 @@ export default function App() {
 
   const openWhatsApp = (msg?: string) => {
     const text = encodeURIComponent(
-      msg || "Hello Midhula Farm Hut! I'm reaching out from your website to inquire about cottage availability and stream activities."
+      msg || "Hi Midhula Farm Hut, I would like to inquire about ordering live guppy varieties."
     );
     window.open(`https://wa.me/919876543210?text=${text}`, '_blank');
   };
@@ -1135,23 +1145,22 @@ export default function App() {
 
           {/* Desktop Editorial Menu */}
           <nav className="hidden lg:flex items-center gap-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#F3F4F6]/80">
-
             <a href="#story" className="hover:text-[var(--accent-primary)] transition-colors">About</a>
-            <a href="#harvest" className="hover:text-[var(--accent-primary)] transition-colors">Guppy Varieties</a>
-            <a href="#dispatches" className="hover:text-[var(--accent-primary)] transition-colors">Live Dispatches</a>
+            <a href="#dispatches" className="hover:text-[var(--accent-primary)] transition-colors">Gallery</a>
             <a href="#location" className="hover:text-[var(--accent-primary)] transition-colors">Location</a>
+            <a href="#footer" className="hover:text-[var(--accent-primary)] transition-colors">Contact</a>
           </nav>
 
           {/* Direct CTA */}
           <div className="hidden md:flex items-center gap-4">
-            <button
-              onClick={() => openWhatsApp("Hi Midhula Farm Hut, I would like to inquire about ordering live guppy varieties.")}
+            <a
+              href="#harvest"
               className="px-6 py-2.5 rounded-full text-white text-xs font-semibold uppercase tracking-widest shadow-md transition-all flex items-center gap-2 hover:opacity-90 active:scale-95 cursor-pointer"
               style={{ backgroundColor: 'var(--accent-primary)' }}
             >
               <span>Order Guppies</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
-            </button>
+            </a>
           </div>
 
           {/* Mobile Hamburger */}
@@ -1170,49 +1179,53 @@ export default function App() {
         </div>
 
         {/* Mobile Dropdown Menu */}
-        {mobileMenuOpen && (
-          <div
-            className="md:hidden px-6 py-8 border-b flex flex-col gap-6 text-sm uppercase tracking-widest font-semibold animate-in fade-in shadow-2xl"
-            style={{
-              backgroundColor: 'var(--bg-nav-footer)',
-              borderColor: 'var(--border-color)',
-              color: '#F3F4F6'
-            }}
-          >
-
-
-            <a href="#story" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">About</a>
-            <a href="#harvest" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">Guppy Varieties</a>
-            <a href="#dispatches" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">Live Dispatches</a>
-            <a href="#location" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">Location</a>
-            <button
-              onClick={() => { setMobileMenuOpen(false); openWhatsApp("Hi Midhula Farm Hut, I would like to order live guppy varieties."); }}
-              className="w-full py-3.5 rounded-full text-white flex items-center justify-center gap-2 font-semibold tracking-wider hover:opacity-90 transition-opacity"
-              style={{ backgroundColor: 'var(--accent-primary)' }}
+        {
+          mobileMenuOpen && (
+            <div
+              className="md:hidden px-6 py-8 border-b flex flex-col gap-6 text-sm uppercase tracking-widest font-semibold animate-in fade-in shadow-2xl"
+              style={{
+                backgroundColor: 'var(--bg-nav-footer)',
+                borderColor: 'var(--border-color)',
+                color: '#F3F4F6'
+              }}
             >
-              <MessageCircle className="w-4 h-4" />
-              Order Guppies on WhatsApp
-            </button>
-          </div>
-        )}
-      </header>
+
+
+              <a href="#story" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">About</a>
+              <a href="#dispatches" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">Gallery</a>
+              <a href="#location" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">Location</a>
+              <a href="#footer" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--accent-primary)] transition-colors">Contact</a>
+              <a
+                href="#harvest"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full py-3.5 rounded-full text-white flex items-center justify-center gap-2 font-semibold tracking-wider hover:opacity-90 transition-opacity"
+                style={{ backgroundColor: 'var(--accent-primary)' }}
+              >
+                <span>Order Guppies</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
+            </div >
+          )
+        }
+      </header >
 
       {/* 1. HERO SECTION: SUNLIT FLUID POND */}
-      <section id="hero" className="relative z-10 min-h-[92vh] flex flex-col justify-center items-center px-6 text-center overflow-hidden">
+      < section id="hero" className="relative z-10 min-h-[92vh] flex flex-col justify-center items-center px-6 text-center overflow-hidden" >
 
         {/* HERO-SCOPED MURK FLUID CANVAS LAYER */}
-        <canvas
+        < canvas
           ref={canvasRef}
           className="absolute inset-0 w-full h-full pointer-events-auto z-0"
         />
 
         {/* HERO VIGNETTE & GRAIN REFLECTION */}
-        <div
+        < div
           className="absolute inset-0 pointer-events-none z-0 transition-opacity duration-500"
           style={{
             background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.2) 100%)',
             opacity: theme === 'dark' ? 0.6 : 0.2
-          }}
+          }
+          }
         />
 
         {/* Large Editorial Title */}
@@ -1269,10 +1282,10 @@ export default function App() {
             style={{ backgroundColor: 'var(--border-color)' }}
           />
         </div>
-      </section>
+      </section >
 
       {/* 2. ABOUT & FROSTED GLASS SECTION */}
-      <section
+      < section
         id="story"
         className="relative z-10 py-32 px-6 transition-colors duration-300"
         style={{ backgroundColor: 'transparent' }}
@@ -1356,239 +1369,188 @@ export default function App() {
           </div>
 
         </div>
-      </section>
+      </section >
 
       {/* 3. ORDER GUPPY VARIETIES SECTION */}
-      <section
+      < section
         id="harvest"
-        className="relative z-10 py-32 px-6 border-t border-b transition-colors duration-300"
+        className="relative z-10 py-16 sm:py-24 px-3 sm:px-6 border-t border-b transition-colors duration-300"
         style={{
-          backgroundColor: 'var(--bg-surface-alt)',
+          backgroundColor: theme === 'light' ? '#F2F8F5' : 'var(--bg-surface-alt)',
           borderColor: 'var(--border-color)'
         }}
       >
         <div className="max-w-7xl mx-auto">
 
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4">
             <div>
               <span
-                className="text-xs font-semibold uppercase tracking-[0.3em] block mb-2"
+                className="text-[11px] font-semibold uppercase tracking-[0.25em] block mb-1.5"
                 style={{ color: 'var(--accent-eyebrow)' }}
               >
-                Selective Stream Breeding
+                Our Guppy Collection
               </span>
               <h2
-                className="font-serif text-3xl sm:text-5xl font-semibold"
+                className="font-serif text-2xl sm:text-4xl lg:text-[42px] font-bold leading-tight"
                 style={{ color: 'var(--text-primary)' }}
               >
                 Order Guppy Varieties
               </h2>
-              <p
-                className="mt-2 text-xs sm:text-sm font-normal max-w-xl"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Authentic pure-strain wild Endlers and short-tail guppies raised in living mountain stream channels. Use mouse wheel or drag horizontally to explore all varieties.
-              </p>
             </div>
 
-            {/* Scroll Navigation Buttons */}
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <button
-                onClick={() => scrollGuppies('left')}
-                aria-label="Scroll left"
-                className="p-3 rounded-full border transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => scrollGuppies('right')}
-                aria-label="Scroll right"
-                className="p-3 rounded-full border transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Guppy Varieties Single Row Horizontal Scroll (Hidden Scrollbar Pipe & Mouse Wheel Enabled) */}
-          <div
-            ref={guppyScrollRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-2 snap-x snap-mandatory scroll-smooth mb-16 no-scrollbar cursor-grab active:cursor-grabbing"
-            style={{
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none'
-            }}
-          >
-            {[
-              {
-                title: "Scarlet Crimson Wild Endler",
-                tag: "Top Seller • Pure Line",
-                morph: "Wild Endler",
-                rate: "₹499 / Pair",
-                colorDot: "#ef4444",
-                desc: "Vibrant fiery scarlet body with an iridescent metallic ruby patch and classic short rounded caudal fin. Vigorous surface feeder raised in natural sunlit stream flow.",
-                specs: ["Fiery Crimson Flank", "High Vigor", "pH 6.8 - 7.8"],
-                img: "https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=800&q=80"
-              },
-              {
-                title: "Midnight Obsidian Wild Type",
-                tag: "Rare Morph",
-                morph: "Velvet Charcoal",
-                rate: "₹599 / Pair",
-                colorDot: "#18181b",
-                desc: "Deep velvet obsidian body with subtle metallic smoke-graphite sheen and slate-silver dorsal streak. Highly hardy, calm, and striking against green planted aquascapes.",
-                specs: ["Velvet Obsidian", "Hardy Morphs", "pH 7.0 - 8.0"],
-                img: "https://images.unsplash.com/photo-1535591273668-578e31182c4f?auto=format&fit=crop&w=800&q=80"
-              },
-              {
-                title: "Wild Stream Endler (Classic)",
-                tag: "Heritage Bloodline",
-                morph: "Cumana Pure Type",
-                rate: "₹449 / Pair",
-                colorDot: "#2a9d8f",
-                desc: "Signature wild Endler markings with luminous emerald green flank bar, radiant orange side streak, and dark peacock eye spot. Exceptionally agile and prolific.",
-                specs: ["Emerald & Flame Stripe", "Pure Bloodline", "pH 6.5 - 7.5"],
-                img: "https://images.unsplash.com/photo-1520315341274-6ddc90db2077?auto=format&fit=crop&w=800&q=80"
-              },
-              {
-                title: "Emerald Top-Sword Wild",
-                tag: "Show Grade",
-                morph: "Swordtail Variant",
-                rate: "₹549 / Pair",
-                colorDot: "#38b000",
-                desc: "Distinctive extended top-sword caudal ray with brilliant electric green luminescence across the spine. Energetic schooling fish bred in oxygen-rich river gravel.",
-                specs: ["Top-Sword Fin", "Electric Luminescence", "pH 6.8 - 7.6"],
-                img: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=80"
-              },
-              {
-                title: "Tiger Spade Wild Type",
-                tag: "Exotic Pattern",
-                morph: "Spade-Tail Morph",
-                rate: "₹499 / Pair",
-                colorDot: "#e09f3e",
-                desc: "Tigrine barring across a warm amber-bronze body with classic spade-shaped tail fin. Naturally hardy, peaceful with shrimp, and naturally disease-resistant.",
-                specs: ["Tiger Striped Flank", "Spade Caudal", "pH 7.0 - 7.8"],
-                img: "https://images.unsplash.com/photo-1584553421349-3557471bed79?auto=format&fit=crop&w=800&q=80"
-              },
-              {
-                title: "Breeder Starter Trio (1M + 2F)",
-                tag: "Best Value Pack",
-                morph: "Colony Foundation",
-                rate: "₹799 / Trio",
-                colorDot: "#8b5cf6",
-                desc: "1 prime select male of your choice paired with 2 fertile healthy Opal Stream females. The ideal starter set to build a self-sustaining wild stream colony at home.",
-                specs: ["1 Male + 2 Females", "Acclimation Guide", "Live Arrival Guarantee"],
-                img: "https://images.unsplash.com/photo-1524704654690-b56c05c78a00?auto=format&fit=crop&w=800&q=80"
-              }
-            ].map((card, i) => (
+            {/* Category Filter Pills & View All */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <div
-                key={i}
-                className="w-[78vw] max-w-[270px] sm:w-[240px] sm:min-w-[240px] md:w-[250px] md:min-w-[250px] lg:w-[265px] lg:min-w-[265px] xl:w-[275px] xl:min-w-[275px] shrink-0 snap-start group rounded-2xl sm:rounded-3xl border overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between"
+                className="inline-flex items-center p-1 rounded-full border shadow-sm max-w-full overflow-x-auto no-scrollbar"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-color)'
                 }}
               >
-                <div>
-                  <div className="h-36 sm:h-40 w-full overflow-hidden relative">
-                    <img
-                      src={card.img}
-                      alt={card.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    />
-                    <div
-                      className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider backdrop-blur-md shadow-sm border flex items-center gap-1.5"
+                {(['ALL', 'WILD ENDLERS', 'SHOW GRADE'] as const).map((cat) => {
+                  const active = guppyCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setGuppyCategory(cat)}
+                      className="px-3 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer"
                       style={{
-                        backgroundColor: 'var(--bg-surface)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--accent-eyebrow)'
+                        backgroundColor: active ? '#157A3E' : 'transparent',
+                        color: active ? '#FFFFFF' : 'var(--text-secondary)'
                       }}
                     >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full inline-block"
-                        style={{ backgroundColor: card.colorDot }}
-                      />
-                      {card.tag}
-                    </div>
-                    <div
-                      className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 px-2.5 py-0.5 rounded-full backdrop-blur-md text-[11px] font-bold shadow-sm border"
-                      style={{
-                        backgroundColor: 'var(--bg-primary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)'
-                      }}
-                    >
-                      {card.rate}
-                    </div>
-                  </div>
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
 
-                  <div className="p-4 sm:p-5">
-                    <div className="flex items-center justify-between mb-1">
-                      <span
-                        className="text-[9px] uppercase font-semibold tracking-widest"
-                        style={{ color: 'var(--accent-eyebrow)' }}
-                      >
-                        {card.morph}
-                      </span>
+              <button
+                onClick={() => setGuppyCategory('ALL')}
+                className="inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap hover:underline cursor-pointer"
+                style={{ color: theme === 'light' ? '#157A3E' : 'var(--accent-eyebrow)' }}
+              >
+                <span>View All</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Responsive Product Grid: 2 cols mobile (Flipkart-style), 3 cols tablet, 4 cols desktop */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6 mb-12 sm:mb-16">
+            {[
+              {
+                title: "Scarlet Crimson Wild Endler",
+                category: "WILD ENDLERS" as const,
+                rate: "₹499 / Pair",
+                subtitle: "Vibrant scarlet flanks · Hardy pond & tank",
+                img: "/guppies/scarlet-crimson-wild-endler.jpg"
+              },
+              {
+                title: "Midnight Obsidian Wild Type",
+                category: "WILD ENDLERS" as const,
+                rate: "₹549 / Pair",
+                subtitle: "Velvet dark body · Cold-stream resilient",
+                img: "/guppies/midnight-obsidian-wild-type.jpg"
+              },
+              {
+                title: "Wild Stream Endler",
+                category: "WILD ENDLERS" as const,
+                rate: "₹399 / Pair",
+                subtitle: "Iridescent lime & orange · Active swimmer",
+                img: "/guppies/wild-stream-endler.jpg"
+              },
+              {
+                title: "Emerald Top-Sword Wild",
+                category: "WILD ENDLERS" as const,
+                rate: "₹599 / Pair",
+                subtitle: "Metallic green swordtail · Peaceful community",
+                img: "/guppies/emerald-top-sword-wild.jpg"
+              },
+              {
+                title: "Koi Tuxedo Show Guppy",
+                category: "SHOW GRADE" as const,
+                rate: "₹699 / Pair",
+                subtitle: "Coral-red cap & dark tuxedo · Bred for vigor",
+                img: "/guppies/koi-tuxedo-show-guppy.jpg"
+              },
+              {
+                title: "Sapphire Blue Moscow",
+                category: "SHOW GRADE" as const,
+                rate: "₹749 / Pair",
+                subtitle: "Metallic royal blue · Full delta tail",
+                img: "/guppies/sapphire-blue-moscow.jpg"
+              },
+              {
+                title: "Golden Full Platinum",
+                category: "SHOW GRADE" as const,
+                rate: "₹649 / Pair",
+                subtitle: "Luminous pearl-gold sheen · Balanced finnage",
+                img: "/guppies/golden-full-platinum.jpg"
+              },
+              {
+                title: "Sunset Dragon Mosaic",
+                category: "SHOW GRADE" as const,
+                rate: "₹799 / Pair",
+                subtitle: "Amber-red mosaic tail · Strong farm bloodline",
+                img: "/guppies/sunset-dragon-mosaic.jpg"
+              }
+            ]
+              .filter((card) => guppyCategory === 'ALL' || card.category === guppyCategory)
+              .map((card, i) => (
+                <div
+                  key={i}
+                  className="group rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between h-full min-w-0"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-color)'
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div className="h-32 sm:h-44 lg:h-48 w-full rounded-lg sm:rounded-xl overflow-hidden mb-2.5 sm:mb-3.5">
+                      <img
+                        src={card.img}
+                        alt={card.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
                     </div>
 
                     <h3
-                      className="font-serif text-lg sm:text-xl font-semibold mb-2 leading-snug min-h-[3.25rem] sm:min-h-[3.5rem] transition-colors group-hover:text-[var(--accent-primary)]"
+                      className="font-serif text-sm sm:text-base font-bold leading-snug line-clamp-2 min-h-[2.5rem] sm:min-h-[3rem] mb-1 transition-colors group-hover:text-[#157A3E]"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {card.title}
                     </h3>
 
                     <p
-                      className="text-xs font-normal leading-relaxed mb-3.5 line-clamp-2"
+                      className="font-sans text-xs font-normal leading-relaxed line-clamp-1 sm:line-clamp-2"
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      {card.desc}
+                      {card.subtitle}
                     </p>
+                  </div>
 
-                    {/* Characteristic badges */}
-                    <div className="flex flex-wrap gap-1 mb-4">
-                      {card.specs.map((spec, sIdx) => (
-                        <span
-                          key={sIdx}
-                          className="px-2.5 py-0.5 rounded-full text-[11px] font-medium border"
-                          style={{
-                            backgroundColor: 'var(--bg-surface-alt)',
-                            borderColor: 'var(--border-color)',
-                            color: 'var(--text-primary)'
-                          }}
-                        >
-                          {spec}
-                        </span>
-                      ))}
-                    </div>
+                  <div className="mt-3 sm:mt-4 pt-1 flex items-center justify-between gap-2">
+                    <span
+                      className="font-sans text-sm sm:text-base font-semibold whitespace-nowrap"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {card.rate}
+                    </span>
+
+                    <button
+                      onClick={() => openWhatsApp(`Hello Midhula Farm Hut, I would like to order the ${card.title} (${card.rate}).`)}
+                      aria-label={`Order ${card.title} via WhatsApp`}
+                      title={`Order ${card.title} via WhatsApp`}
+                      className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full text-white flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer font-sans text-[11px] sm:text-xs font-semibold"
+                      style={{ backgroundColor: '#157A3E' }}
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span>Order</span>
+                    </button>
                   </div>
                 </div>
-
-                <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0">
-                  <button
-                    onClick={() => openWhatsApp(`Hello Midhula Farm Hut, I would like to order the ${card.title} (${card.rate}).`)}
-                    className="w-full py-2.5 rounded-full text-white transition-all text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 hover:opacity-90 active:scale-95 shadow-md cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--accent-primary)'
-                    }}
-                  >
-                    <span>Order via WhatsApp</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))}
           </div>
 
           {/* Delivery & Care Trust Badges */}
@@ -1687,296 +1649,462 @@ export default function App() {
           </div>
 
         </div>
-      </section>
+      </section >
 
-      {/* 4. LIVE DISPATCHES & SOCIAL MEDIA GALLERY */}
-      <section
+      {/* 4. GALLERY & TESTIMONIAL SECTION */}
+      < section
         id="dispatches"
-        className="relative z-10 py-24 px-6 border-t transition-colors duration-300"
+        className="relative z-10 py-20 sm:py-24 px-4 sm:px-6 border-t transition-colors duration-300"
         style={{
-          backgroundColor: 'var(--bg-surface-alt)',
+          backgroundColor: theme === 'light' ? '#F2F8F5' : 'var(--bg-surface-alt)',
           borderColor: 'var(--border-color)'
         }}
       >
         <div className="max-w-7xl mx-auto">
 
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
             <div>
               <span
-                className="text-[10px] font-semibold uppercase tracking-[0.3em] block mb-2"
+                className="text-[11px] font-semibold uppercase tracking-[0.25em] block mb-1.5"
                 style={{ color: 'var(--accent-eyebrow)' }}
               >
-                Visual Chronicles & Farm Updates
+                Farm Visuals &amp; Customer Reviews
               </span>
               <h2
-                className="font-serif text-3xl sm:text-5xl font-semibold"
+                className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-bold leading-tight"
                 style={{ color: 'var(--text-primary)' }}
               >
-                Live Dispatches
+                Gallery &amp; Testimonial
               </h2>
-              <p
-                className="mt-2 text-xs sm:text-sm font-normal max-w-xl"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Static glimpses from our living stream channels, selective breeding lines, and daily pond dispatches.
-              </p>
             </div>
 
-            {/* Social Channels with Facebook Included */}
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={SOCIAL_LINKS.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-                title="Follow on Instagram"
+            {/* Social Channels stacked under small caption */}
+            <div className="flex flex-col items-start md:items-end gap-2.5">
+              <p
+                className="font-sans text-xs sm:text-sm font-normal"
+                style={{ color: 'var(--text-secondary)' }}
               >
-                <Instagram className="w-4 h-4 text-[#E1306C]" />
-                <span>Instagram</span>
-              </a>
+                Follow &amp; subscribe for daily live updates.
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={SOCIAL_LINKS.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all border hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-color)',
+                    color: 'var(--text-primary)'
+                  }}
+                  title="Follow on Instagram"
+                >
+                  <Instagram className="w-3.5 h-3.5 text-[#E1306C]" />
+                  <span>Instagram</span>
+                </a>
 
-              <a
-                href={SOCIAL_LINKS.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-                title="Subscribe on YouTube"
-              >
-                <Youtube className="w-4 h-4 text-[#FF0000]" />
-                <span>YouTube</span>
-              </a>
+                <a
+                  href={SOCIAL_LINKS.youtube}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all border hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-color)',
+                    color: 'var(--text-primary)'
+                  }}
+                  title="Subscribe on YouTube"
+                >
+                  <Youtube className="w-3.5 h-3.5 text-[#FF0000]" />
+                  <span>YouTube</span>
+                </a>
 
-              <a
-                href={SOCIAL_LINKS.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all border hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-                title="Connect on Facebook"
-              >
-                <Facebook className="w-4 h-4 text-[#1877F2]" />
-                <span>Facebook</span>
-              </a>
+                <a
+                  href={SOCIAL_LINKS.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all border hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-color)',
+                    color: 'var(--text-primary)'
+                  }}
+                  title="Connect on Facebook"
+                >
+                  <Facebook className="w-3.5 h-3.5 text-[#1877F2]" />
+                  <span>Facebook</span>
+                </a>
+              </div>
             </div>
           </div>
 
-          {/* Static Gallery: Exactly 4 Images in Single Row */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-            {[
-              {
-                title: "Guppy School Feeding in Stream",
-                tag: "Stream Feeding",
-                img: "https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
-              },
-              {
-                title: "Morning Dew on Living Stone Brook",
-                tag: "Natural Brook",
-                img: "https://images.unsplash.com/photo-1511497584788-87676104235f?auto=format&fit=crop&w=600&q=80"
-              },
-              {
-                title: "Pure Crimson Wild Endlers Colony",
-                tag: "Endler Line",
-                img: "https://images.unsplash.com/photo-1535591273668-578e31182c4f?auto=format&fit=crop&w=600&q=80"
-              },
-              {
-                title: "Oxygen Safe Packing & Dispatch",
-                tag: "Live Packing",
-                img: "https://images.unsplash.com/photo-1524704654690-b56c05c78a00?auto=format&fit=crop&w=600&q=80"
-              }
-            ].map((item, idx) => (
-              <div
-                key={idx}
-                className="group relative aspect-[4/5] rounded-3xl overflow-hidden shadow-md border transition-all duration-500 hover:-translate-y-1.5 hover:shadow-xl"
-                style={{ borderColor: 'var(--border-color)' }}
-              >
-                <img
-                  src={item.img}
-                  alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-
-                {/* Tag Badge */}
-                <div
-                  className="absolute top-3.5 left-3.5 z-10 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shadow-sm border"
+          {/* Row 1 — Media Gallery (Horizontal Switch for Photos & Videos Only) */}
+          <div
+            className="relative group/gallery"
+            onMouseEnter={() => setIsGalleryHovered(true)}
+            onMouseLeave={() => setIsGalleryHovered(false)}
+          >
+            {GALLERY_MEDIA_ITEMS.length > 2 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = galleryScrollRef.current;
+                    if (!el) return;
+                    const step = Math.max(el.clientWidth * 0.5, 260);
+                    if (el.scrollLeft <= 8) {
+                      el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' });
+                    } else {
+                      el.scrollBy({ left: -step, behavior: 'smooth' });
+                    }
+                  }}
+                  aria-label="Previous gallery items"
+                  className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full border items-center justify-center shadow-lg backdrop-blur-md opacity-90 hover:opacity-100 hover:scale-105 active:scale-95 transition-all cursor-pointer"
                   style={{
-                    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                    borderColor: 'rgba(255, 255, 255, 0.2)',
-                    color: '#FFFFFF'
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-color)',
+                    color: 'var(--text-primary)'
                   }}
                 >
-                  <span>{item.tag}</span>
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = galleryScrollRef.current;
+                    if (!el) return;
+                    const step = Math.max(el.clientWidth * 0.5, 260);
+                    const maxScroll = el.scrollWidth - el.clientWidth;
+                    if (el.scrollLeft >= maxScroll - 8) {
+                      el.scrollTo({ left: 0, behavior: 'smooth' });
+                    } else {
+                      el.scrollBy({ left: step, behavior: 'smooth' });
+                    }
+                  }}
+                  aria-label="Next gallery items"
+                  className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full border items-center justify-center shadow-lg backdrop-blur-md opacity-90 hover:opacity-100 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-color)',
+                    color: 'var(--text-primary)'
+                  }}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
+
+            <div
+              ref={galleryScrollRef}
+              className="flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory no-scrollbar py-1"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              {GALLERY_MEDIA_ITEMS.map((item, idx) => {
+                const isVideo = item.type === 'video';
+                return (
+                  <div
+                    key={`media-${idx}`}
+                    onClick={() => setActiveMedia({ type: item.type, src: item.src })}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveMedia({ type: item.type, src: item.src });
+                      }
+                    }}
+                    className="w-[calc(50%-10px)] lg:w-[calc(25%-15px)] shrink-0 snap-start group relative rounded-2xl overflow-hidden shadow-md border h-[250px] sm:h-[360px] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer"
+                    style={{ borderColor: 'var(--border-color)' }}
+                  >
+                    {isVideo ? (
+                      <video
+                        src={item.src}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                    ) : (
+                      <img
+                        src={item.src}
+                        alt="Midhula Farm Hut gallery"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                    )}
+
+                    {/* Centered Circular White Play Button for Videos */}
+                    {isVideo && (
+                      <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                        <div className="w-14 h-14 rounded-full bg-white/95 shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                          <Play className="w-6 h-6 text-[#157A3E] fill-[#157A3E] ml-0.5" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Row 2 — Customer Reviews (Separate 3-Column Row) */}
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
+            {CUSTOMER_REVIEWS.map((review, idx) => (
+              <div
+                key={`review-${idx}`}
+                className="rounded-2xl border p-6 shadow-md flex flex-col justify-between h-full min-h-[290px] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-color)'
+                }}
+              >
+                <div>
+                  <span className="inline-block px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#DCFCE7] text-[#157A3E]">
+                    Customer Review
+                  </span>
+
+                  <div className="flex items-center gap-1 mt-4" aria-label="5 out of 5 stars">
+                    {Array.from({ length: 5 }).map((_, starIdx) => (
+                      <Star
+                        key={starIdx}
+                        className="w-4 h-4 text-[#157A3E] fill-[#157A3E]"
+                      />
+                    ))}
+                  </div>
+
+                  <p
+                    className="font-sans text-sm font-normal leading-relaxed mt-4"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    &ldquo;{review.quote}&rdquo;
+                  </p>
                 </div>
 
-                {/* Static Text Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity p-5 flex flex-col justify-end text-white">
-                  <h4 className="font-sans text-sm sm:text-base font-medium leading-snug text-white">
-                    {item.title}
-                  </h4>
+                <div
+                  className="pt-4 mt-6 border-t flex items-center gap-3"
+                  style={{ borderColor: 'var(--border-color)' }}
+                >
+                  <div className="w-9 h-9 rounded-full bg-[#DCFCE7] text-[#157A3E] font-sans font-semibold text-xs flex items-center justify-center shrink-0">
+                    {review.initials}
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      className="font-sans text-sm font-semibold leading-tight truncate"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {review.name}
+                    </p>
+                    <p
+                      className="font-sans text-xs font-normal truncate"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {review.city}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
 
         </div>
-      </section>
+
+        {/* Full-View Media Modal (Photos & Videos) */}
+        {
+          activeMedia && (
+            <div
+              className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+              onClick={() => setActiveMedia(null)}
+            >
+              <div
+                className="relative w-full max-w-4xl rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/15 flex items-center justify-center"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => setActiveMedia(null)}
+                  aria-label="Close media viewer"
+                  className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                {activeMedia.type === 'video' ? (
+                  <video
+                    src={activeMedia.src}
+                    controls
+                    autoPlay
+                    className="w-full max-h-[85vh] bg-black"
+                  />
+                ) : (
+                  <img
+                    src={activeMedia.src}
+                    alt="Midhula Farm Hut gallery full view"
+                    className="w-full max-h-[85vh] object-contain bg-black"
+                  />
+                )}
+              </div>
+            </div>
+          )
+        }
+      </section >
 
       {/* 5. LOCATION & MAP VIEW SECTION */}
-      <section
+      < section
         id="location"
-        className="relative z-10 py-24 px-6 border-t transition-colors duration-300"
+        className="relative z-10 py-16 sm:py-24 px-3 sm:px-6 border-t transition-colors duration-300"
         style={{
-          backgroundColor: 'var(--bg-surface-alt)',
+          backgroundColor: theme === 'light' ? '#ffffffff' : 'var(--bg-surface-alt)',
           borderColor: 'var(--border-color)'
         }}
       >
         <div className="max-w-7xl mx-auto">
 
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
-            <div>
+          {/* <div
+            className="rounded-3xl border p-4 sm:p-8 lg:p-10 shadow-sm transition-colors duration-300"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-color)'
+            }}
+          > */}
+          {/* Header Row */}
+          <div className="flex flex-col md:flex-row md:items-start justify-between mb-6 sm:mb-8 gap-5">
+            <div className="min-w-0">
               <span
-                className="text-[10px] font-semibold uppercase tracking-[0.3em] block mb-2"
+                className="text-[11px] font-semibold uppercase tracking-[0.25em] block mb-1.5"
                 style={{ color: 'var(--accent-eyebrow)' }}
               >
                 Sanctuary Coordinates
               </span>
               <h2
-                className="font-serif text-3xl sm:text-5xl font-semibold"
+                className="font-serif text-2xl sm:text-4xl lg:text-[42px] font-bold leading-tight"
                 style={{ color: 'var(--text-primary)' }}
               >
                 Find Midhula Farm Hut
               </h2>
               <p
-                className="mt-2 text-xs sm:text-sm font-normal max-w-xl"
+                className="mt-2 font-sans text-xs sm:text-sm font-normal"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Nooluvally, Mupliyam - Chembuchira Rd, Keralam 680312. Open for scheduled farm visits, guppy tank consultations, and live strain collections.
+                Nooluvally, Mupliyam - Chembuchira Rd, Kerala 680312.
               </p>
             </div>
 
-            <a
-              href={MAPS_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-white text-xs font-semibold uppercase tracking-widest shadow-lg hover:opacity-90 active:scale-95 transition-all cursor-pointer self-start md:self-auto"
-              style={{ backgroundColor: 'var(--accent-primary)' }}
-            >
-              <Navigation className="w-4 h-4" />
-              <span>Get Directions on Google Maps</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </a>
+            <div className="flex flex-col items-start md:items-end shrink-0">
+              <ul className="space-y-1.5 font-sans text-xs sm:text-[13px] font-normal" style={{ color: 'var(--text-secondary)' }}>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#157A3E] shrink-0" />
+                  <span>Open for scheduled farm visits</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#157A3E] shrink-0" />
+                  <span>Guppy tank consultations</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#157A3E] shrink-0" />
+                  <span>Live strain collections</span>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          {/* Interactive Map View with Animated Radar & Ping Beacon */}
-          <div
-            className="relative rounded-3xl border overflow-hidden shadow-2xl transition-colors duration-300"
-            style={{
-              borderColor: 'var(--border-color)',
-              backgroundColor: 'var(--bg-surface)'
-            }}
-          >
-            {/* Embedded Google Maps View */}
-            <div className="w-full h-[400px] sm:h-[460px] relative">
-              <iframe
-                title="Midhula Farm Hut Location Map"
-                src="https://maps.google.com/maps?q=10.3974253,76.3461262&hl=en&z=16&output=embed"
-                className="w-full h-full border-0 filter contrast-[1.05] brightness-[0.98]"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+          {/* Interactive Map View with Floating Pin Card & Farm Tubs Inset */}
+          <div className="relative">
+            <div
+              className="relative rounded-2xl border overflow-hidden shadow-inner"
+              style={{ borderColor: 'var(--border-color)' }}
+            >
+              <div className="w-full h-[300px] sm:h-[440px] relative">
+                <iframe
+                  title="Midhula Farm Hut Location Map"
+                  src="https://maps.google.com/maps?q=10.3974253,76.3461262&hl=en&z=16&t=k&output=embed"
+                  className="w-full h-full border-0 filter contrast-[1.04] brightness-[0.98]"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
 
-              {/* Animated Floating Beacon Pin Card Overlay */}
-              <div
-                className="absolute top-6 left-6 z-20 max-w-xs sm:max-w-sm p-4 rounded-2xl border backdrop-blur-xl shadow-xl transition-all"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-color)'
-                }}
-              >
-                <div className="flex items-start gap-3">
-                  {/* Radar Pulse Pin Animation */}
-                  <div className="relative flex items-center justify-center shrink-0 mt-0.5">
-                    <span
-                      className="absolute w-8 h-8 rounded-full animate-ping opacity-75"
-                      style={{ backgroundColor: 'var(--accent-primary)' }}
-                    />
-                    <span
-                      className="absolute w-5 h-5 rounded-full animate-pulse opacity-50"
-                      style={{ backgroundColor: 'var(--accent-secondary)' }}
-                    />
-                    <div
-                      className="relative w-8 h-8 rounded-full flex items-center justify-center text-white shadow-md"
-                      style={{ backgroundColor: 'var(--accent-primary)' }}
-                    >
-                      <MapPin className="w-4 h-4" />
-                    </div>
-                  </div>
+                {/* Bottom-Left Quick Location Pill (Desktop / Tablet) */}
+                <div
+                  className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border shadow-md text-xs font-medium absolute bottom-5 left-5 z-20"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-color)',
+                    color: 'var(--text-primary)'
+                  }}
+                >
+                  <TreePine className="w-3.5 h-3.5 text-[#157A3E]" />
+                  <span>Nooluvally, Mupliyam · Kerala 680312</span>
+                </div>
 
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full animate-pulse bg-emerald-500 inline-block" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                        Live Location Pin
-                      </span>
-                    </div>
-                    <h3 className="font-serif text-base font-semibold leading-tight mt-0.5" style={{ color: 'var(--text-primary)' }}>
-                      Midhula Farm Hut
-                    </h3>
-                    <p className="text-[11px] font-medium mt-1 leading-snug" style={{ color: 'var(--text-primary)' }}>
-                      Nooluvally, Mupliyam - Chembuchira Rd
-                    </p>
-                    <p className="text-[11px] font-normal leading-snug" style={{ color: 'var(--text-secondary)' }}>
-                      Keralam 680312 • 10°23&apos;50.7&quot;N 76°20&apos;46.1&quot;E
-                    </p>
-                    <a
-                      href={MAPS_LINK}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider hover:underline"
-                      style={{ color: 'var(--accent-primary)' }}
-                    >
-                      <span>Open Live Navigation</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
+                {/* Bottom-Right Farm Tubs Photo Inset (Desktop / Tablet) */}
+                <div className="hidden sm:block absolute bottom-5 right-5 z-20 w-56 md:w-72 lg:w-80 aspect-[16/10] rounded-xl overflow-hidden border-4 border-white shadow-xl">
+                  <img
+                    src="/farm-tubs.jpg"
+                    alt="Midhula Farm Hut outdoor guppy breeding tubs"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               </div>
+            </div>
 
-              {/* Bottom Quick Facts Overlay */}
-              <div
-                className="absolute bottom-6 right-6 z-20 hidden sm:flex items-center gap-3 px-4 py-2 rounded-full border backdrop-blur-xl shadow-lg text-xs"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-              >
-                <TreePine className="w-4 h-4 text-emerald-600" />
-                <span className="font-medium">Nooluvally, Mupliyam</span>
-                <span className="w-1 h-1 rounded-full bg-gray-400" />
-                <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Keralam 680312</span>
+            {/* Floating Info Card (Overlay top-left on sm+, stacked cleanly below map on mobile) */}
+            <div
+              className="mt-3 sm:mt-0 sm:absolute sm:top-5 sm:left-5 sm:z-20 sm:max-w-[270px] p-4 rounded-2xl border shadow-lg transition-all"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-color)'
+              }}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-white shadow-sm shrink-0 mt-0.5"
+                  style={{ backgroundColor: '#157A3E' }}
+                >
+                  <MapPin className="w-4 h-4" />
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#157A3E] inline-block" />
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#157A3E]">
+                      Live Location Pin
+                    </span>
+                  </div>
+                  <h3
+                    className="font-serif text-base font-bold leading-tight mt-0.5"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    Midhula Farm Hut
+                  </h3>
+                  <p
+                    className="font-sans text-[11px] font-normal mt-1 leading-snug"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    Nooluvally, Mupliyam - Chembuchira Rd
+                  </p>
+                  <p
+                    className="font-sans text-[11px] font-normal leading-snug"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    Kerala 680312 · 10°23&apos;50.7&quot;N 76°20&apos;46.1&quot;E
+                  </p>
+                  <a
+                    href={MAPS_LINK}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider hover:underline"
+                    style={{ color: theme === 'light' ? '#157A3E' : 'var(--accent-eyebrow)' }}
+                  >
+                    <span>Open Live Navigation</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
 
+
         </div>
-      </section>
+      </section >
 
       {/* 5. TWILIGHT FOOTER (CHARCOAL NAV/FOOTER AS SPECIFIED) */}
-      <footer
+      < footer
         id="footer"
         className="relative z-10 pt-28 pb-16 px-6 border-t transition-colors duration-300"
         style={{
@@ -2032,6 +2160,23 @@ export default function App() {
                 Nooluvally, Mupliyam - Chembuchira Rd, Keralam 680312
               </span>
             </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#D1D5DB] mt-3 max-w-md">
+              <a
+                href="tel:+918129120437"
+                className="inline-flex items-center gap-2 hover:text-white transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 shrink-0 text-[#4ADE80]" />
+                <span>Call or Text: +91 8129120437</span>
+              </a>
+              <a
+                href="mailto:midhulafarmhut@gmail.com"
+                className="inline-flex items-center gap-2 hover:text-white transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 shrink-0 text-[#4ADE80]" />
+                <span>midhulafarmhut@gmail.com</span>
+              </a>
+            </div>
           </div>
 
           <div className="md:col-span-3">
@@ -2043,7 +2188,7 @@ export default function App() {
             <ul className="space-y-3 text-xs uppercase tracking-widest text-[#9CA3AF]">
               <li><a href="#story" className="hover:text-white transition-colors">About</a></li>
               <li><a href="#harvest" className="hover:text-white transition-colors">Guppy Varieties</a></li>
-              <li><a href="#dispatches" className="hover:text-white transition-colors">Live Dispatches</a></li>
+              <li><a href="#dispatches" className="hover:text-white transition-colors">Gallery</a></li>
               <li><a href="#location" className="hover:text-white transition-colors">Location</a></li>
             </ul>
 
@@ -2104,12 +2249,22 @@ export default function App() {
           style={{ borderColor: 'var(--border-color)' }}
         >
           <p>© {new Date().getFullYear()} Midhula Farm Hut. All rights reserved.</p>
-          <p className="mt-2 sm:mt-0">Refactored with Brand Theme Variables</p>
+          <p className="mt-2 sm:mt-0">
+            Developed BY{' '}
+            <a
+              href="https://shaadhu-portfolio.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#4ADE80] hover:underline transition-colors"
+            >
+              @M.Shahad
+            </a>
+          </p>
         </div>
-      </footer>
+      </footer >
 
       {/* FLOATING WHATSAPP BUTTON (BOTTOM-RIGHT) */}
-      <div
+      < div
         onClick={() => openWhatsApp()}
         className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 p-3.5 sm:p-4 rounded-full bg-[#25D366] text-white shadow-2xl hover:scale-110 active:scale-95 transition-all cursor-pointer flex items-center gap-2 group"
       >
@@ -2117,8 +2272,8 @@ export default function App() {
         <span className="hidden sm:inline-block max-w-0 overflow-hidden whitespace-nowrap sm:group-hover:max-w-xs transition-all duration-300 text-xs uppercase tracking-wider font-bold">
           Chat With Us
         </span>
-      </div>
+      </div >
 
-    </div>
+    </div >
   );
 }
