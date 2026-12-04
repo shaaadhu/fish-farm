@@ -22,8 +22,8 @@ export default {
         'accent-micro': 'var(--accent-micro)',
       },
       fontFamily: {
-        serif: ['"Cormorant Garamond"', 'Marcellus', 'Georgia', 'serif'],
-        display: ['"Cinzel"', 'serif'],
+        serif: ['"Lora"', 'Georgia', 'serif'],
+        display: ['"Lora"', 'Georgia', 'serif'],
         sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
       }
     },
