@@ -1286,19 +1286,19 @@ export default function App() {
                 className="text-xs font-semibold uppercase tracking-[0.3em] block mb-3"
                 style={{ color: 'var(--accent-eyebrow)' }}
               >
-                Symbiotic Bio-Filter
+                ABOUT MIDHULA FARM HUT
               </span>
               <h2
                 className="font-serif text-3xl sm:text-5xl font-semibold leading-tight mb-6"
                 style={{ color: 'var(--text-primary)' }}
               >
-                Wild Guppies as Natural Guardians.
+                Rooted in Nature. Bred with Care.
               </h2>
               <p
                 className="text-sm sm:text-base font-normal leading-relaxed mb-6"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                In our water channels, agile native wild-type guppies feed continuously on micro-larvae, eliminating pests naturally without chemical pesticides.
+                Midhula Farm Hut is dedicated to raising healthy, vibrant, and hardy guppies. With a focus on clean environments and attentive care, we nurture quality bloodlines that adapt easily to both home aquariums and outdoor ponds. Every fish is thoughtfully selected for its color, vigor, and resilience before it ever leaves our farm. Whether you are setting up your first tank or expanding a dedicated collection, we aim to bring reliable quality and lasting beauty to your aquatic space.
               </p>
 
               <div
@@ -1311,19 +1311,19 @@ export default function App() {
                 <div className="flex items-center gap-3">
                   <Waves className="w-5 h-5" style={{ color: 'var(--accent-micro)' }} />
                   <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                    Perpetual River Filtration
+                    HEALTHY, HARDY BLOODLINES
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Feather className="w-5 h-5" style={{ color: 'var(--accent-secondary)' }} />
                   <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                    Zero Chemical Footprint
+                    CLEAN, RESPONSIBLE BREEDING
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Sparkles className="w-5 h-5" style={{ color: 'var(--accent-primary)' }} />
                   <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                    Living Aquaponic Soil Beds
+                    CAREFULLY SELECTED STRAINS
                   </span>
                 </div>
               </div>
