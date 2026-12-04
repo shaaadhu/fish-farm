@@ -1252,7 +1252,7 @@ export default function App() {
         {/* Hero Actions */}
         <div className="relative z-10 flex flex-col sm:flex-row items-center gap-4 mt-10">
           <button
-            onClick={() => openWhatsApp("Hi, I want to book a stay at Midhula Farm Hut.")}
+            onClick={() => openWhatsApp("Hi, I want to book a Visit at Midhula Farm Hut.")}
             className="w-full sm:w-auto px-8 py-4 rounded-full text-white text-xs font-semibold uppercase tracking-[0.25em] shadow-xl transition-all hover:opacity-90 active:scale-95"
             style={{ backgroundColor: 'var(--accent-primary)' }}
           >
@@ -1500,7 +1500,17 @@ export default function App() {
               .map((card, i) => (
                 <div
                   key={i}
-                  className="group rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between h-full min-w-0"
+                  onClick={() => openWhatsApp(`Hello Midhula Farm Hut, I would like to order the ${card.title} (${card.rate}).`)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openWhatsApp(`Hello Midhula Farm Hut, I would like to order the ${card.title} (${card.rate}).`);
+                    }
+                  }}
+                  aria-label={`Order ${card.title} (${card.rate}) via WhatsApp`}
+                  className="group rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between h-full min-w-0 cursor-pointer"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-color)'
@@ -1539,7 +1549,11 @@ export default function App() {
                     </span>
 
                     <button
-                      onClick={() => openWhatsApp(`Hello Midhula Farm Hut, I would like to order the ${card.title} (${card.rate}).`)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openWhatsApp(`Hello Midhula Farm Hut, I would like to order the ${card.title} (${card.rate}).`);
+                      }}
                       aria-label={`Order ${card.title} via WhatsApp`}
                       title={`Order ${card.title} via WhatsApp`}
                       className="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full text-white flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer font-sans text-[11px] sm:text-xs font-semibold"
